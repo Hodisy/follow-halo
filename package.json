@@ -1,0 +1,19 @@
+{
+  "name": "follow-halo",
+  "version": "0.0.1",
+  "description": "Learn any web app step-by-step with private, on-device guidance",
+  "main": "background.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "keywords": [],
+  "author": "yafa",
+  "license": "ISC",
+  "packageManager": "pnpm@10.11.0",
+  "devDependencies": {
+    "@vitejs/plugin-vue": "6.0.1",
+    "vite": "7.1.12",
+    "vue": "3.5.22"
+  }
+}
