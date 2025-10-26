@@ -15,7 +15,7 @@
                 "default": "Ctrl+Shift+F",
                 "mac": "Command+Shift+F"
             },
-            "description": "Toggle Follow Halo overlay"
+            "description": "Toggle Follow Halo side panel"
         }
     },
     "background": {
@@ -24,10 +24,8 @@
     "permissions": [
         "storage",
         "activeTab",
-        "scripting",
-        "tabs"
-    ],
-    "host_permissions": [
-        "<all_urls>"
+        "sidePanel",
+        "tabs",
+        "scripting"
     ]
 }

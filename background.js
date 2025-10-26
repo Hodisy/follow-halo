@@ -29,6 +29,8 @@ async function activate(tab) {
   }
 
   try {
+    chrome.sidePanel.open({ tabId: tab.id });
+
     const [{ result: isInjected }] = await chrome.scripting.executeScript({
       target: { tabId: tab.id },
       func: () => !!window.__FOLLOW_HALO_ACTIVE__,
@@ -54,6 +56,8 @@ async function activate(tab) {
 
 async function deactivate(tab) {
   try {
+    chrome.sidePanel.close({ tabId: tab.id });
+
     await chrome.tabs.sendMessage(tab.id, { type: "CLOSE_OVERLAY" });
   } catch {
     console.warn(`[Follow Halo] No overlay found on tab ${tab.id}`);
@@ -68,7 +72,13 @@ async function toggle(tab) {
   return isActive ? deactivate(tab) : activate(tab);
 }
 
-// EVENTS
+chrome.tabs.onUpdated.addListener(async (tabId, tab) => {
+  await chrome.sidePanel.setOptions({
+    tabId,
+    path: "sidepanel.html",
+    enabled: true,
+  });
+});
 
 chrome.action.onClicked.addListener(toggle);
 
@@ -95,4 +105,15 @@ chrome.tabs.onActivated.addListener(async ({ tabId }) => {
   if (!tab.url || tab.url.startsWith("chrome://")) return;
   const isActive = tabState.get(tab.id) || false;
   await setIcon(tab.id, isActive);
+});
+
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name === "halo-sidepanel") {
+    port.onDisconnect.addListener(async () => {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (tab?.id) {
+        await deactivate(tab);
+      }
+    });
+  }
 });

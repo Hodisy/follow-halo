@@ -8,6 +8,7 @@ export default defineConfig({
     outDir: "dist",
     rollupOptions: {
       input: {
+        sidepanel: resolve(__dirname, "src/sidepanel/sidepanel.js"),
         content: resolve(__dirname, "src/content/content.js"),
       },
       output: {
