@@ -63,8 +63,8 @@ const handleStartExperience = () => {
   display: flex;
   flex-direction: column;
   height: 100%;
-  justify-content: center;
-  align-items: space-between;
+  justify-content: space-between;
+  align-items: center;
 }
 
 .onboarding-header {

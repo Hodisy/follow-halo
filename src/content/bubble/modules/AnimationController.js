@@ -1,5 +1,5 @@
-import logger from "../helper/logger.js";
 import { TRIGGERS_ON_ENTER, TRIGGERS_ON_LEAVE, getRandomWeightedTrigger } from "../config/animations.js";
+import logger from "../utils/logger.js";
 
 export class AnimationController {
   constructor(riveAnimation, element) {

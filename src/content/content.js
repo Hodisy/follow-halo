@@ -1,3 +1,4 @@
+import logger from "./bubble/utils/logger.js";
 import { HaloBubble } from "./bubble/HaloBubble.js";
 import "./bubble/styles/bubble.css";
 

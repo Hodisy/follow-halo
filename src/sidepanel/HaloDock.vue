@@ -9,7 +9,6 @@ const { currentUrl, language, nanoStatus, cloudStatus } = useHalo();
 <template>
   <div class="halo-dock">
     <Header :url="currentUrl" :language="language" :nano-status="nanoStatus" :cloud-status="cloudStatus" />
-    <div class="divider"></div>
     <OnBoarding />
   </div>
 </template>
@@ -19,11 +18,7 @@ const { currentUrl, language, nanoStatus, cloudStatus } = useHalo();
   padding: var(--spacing-lg) var(--spacing-xs);
   display: flex;
   flex-direction: column;
-  gap: var(--font-size-lg);
+  gap: 18px;
   height: 100%;
-}
-
-.divider {
-  border-bottom: 1px solid var(--color-border);
 }
 </style>
