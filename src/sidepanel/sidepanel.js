@@ -1,5 +1,6 @@
 import { createApp } from "vue";
 import HaloDock from "./HaloDock.vue";
+import "../styles/theme.css";
 
 window.getContentState = async () => {
   return await window.sendToContent({ type: "GET_STATE" });

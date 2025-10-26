@@ -1,43 +1,29 @@
+<script setup>
+import Header from "./components/header/Header.vue";
+import OnBoarding from "./components/onboarding/OnBoarding.vue";
+import { useHalo } from "./hooks/useHalo.js";
+
+const { currentUrl, language, nanoStatus, cloudStatus } = useHalo();
+</script>
+
 <template>
   <div class="halo-dock">
-    <header class="halo-header">
-      <h3>Follow Halo 🚀</h3>
-      <button @click="close" class="close">✕</button>
-    </header>
-    <main class="halo-content">
-      <p>
-        Dock active on <b>{{ host }}</b>
-      </p>
-    </main>
+    <Header :url="currentUrl" :language="language" :nano-status="nanoStatus" :cloud-status="cloudStatus" />
+    <div class="divider"></div>
+    <OnBoarding />
   </div>
 </template>
 
-<script setup>
-const host = window.location.hostname;
-function close() {
-  chrome.runtime.sendMessage({ type: "CLOSE_OVERLAY" });
-}
-</script>
-
 <style scoped>
-.halo-header {
+.halo-dock {
+  padding: var(--spacing-lg) var(--spacing-xs);
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px 16px;
-  border-bottom: 1px solid #eee;
+  flex-direction: column;
+  gap: var(--font-size-lg);
+  height: 100%;
 }
 
-.close {
-  background: none;
-  border: none;
-  font-size: 20px;
-  cursor: pointer;
-}
-
-.halo-content {
-  padding: 16px;
-  overflow: auto;
-  height: calc(100vh - 56px);
+.divider {
+  border-bottom: 1px solid var(--color-border);
 }
 </style>

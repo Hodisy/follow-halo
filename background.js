@@ -1,14 +1,14 @@
 // ICONS
 const ICON = {
-  16: "icons/icon16.png",
-  48: "icons/icon48.png",
-  128: "icons/icon128.png",
+  16: "public/icons/icon16.png",
+  48: "public/icons/icon48.png",
+  128: "public/icons/icon128.png",
 };
 
 const ACTIVE_ICON = {
-  16: "icons/active_icon16.png",
-  48: "icons/active_icon48.png",
-  128: "icons/active_icon128.png",
+  16: "public/icons/active_icon16.png",
+  48: "public/icons/active_icon48.png",
+  128: "public/icons/active_icon128.png",
 };
 
 // STATE
