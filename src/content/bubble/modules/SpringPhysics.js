@@ -90,6 +90,18 @@ export class SpringPhysics {
     this.animationId = requestAnimationFrame(animate);
   }
 
+  moveTo(targetX, targetY) {
+    const rect = this.element.getBoundingClientRect();
+    const currentX = rect.left;
+    const currentY = rect.top;
+
+    const velocityScale = SPRING_CONFIG.velocityScale;
+    const velocityX = (targetX - currentX) * velocityScale;
+    const velocityY = (targetY - currentY) * velocityScale;
+
+    this.start(currentX, currentY, velocityX, velocityY);
+  }
+
   stop() {
     if (this.animationId) {
       cancelAnimationFrame(this.animationId);

@@ -20,9 +20,6 @@ class NanoService {
   /** Check if the Chrome AI API is available */
   isApiAvailable() {
     const globalScope = typeof window !== "undefined" ? window : self;
-    console.log("globalScope", globalScope);
-    console.log("globalScope.LanguageModel", globalScope?.LanguageModel);
-    console.log("LanguageModel", LanguageModel);
     return "LanguageModel" in globalScope;
   }
 
@@ -264,6 +261,7 @@ class NanoService {
     try {
       const stream = this.session.promptStreaming(input, options);
       return {
+        stream,
         async forEach(onChunk) {
           for await (const chunk of stream) onChunk?.(chunk);
         },

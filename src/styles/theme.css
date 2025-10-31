@@ -6,6 +6,8 @@
   --color-tertiary: #2563eb;
   --color-purple: #8b5cf6;
   --color-purple-light: rgba(139, 92, 246, 0.1);
+  --color-success: #22c55e;
+  --color-success-light: rgba(34, 197, 94, 0.1);
   --color-warning: #f97316;
   --color-warning-light: rgba(249, 115, 22, 0.1);
   --color-error: #ef4444;
@@ -73,17 +75,22 @@ body {
   color: var(--color-primary);
 }
 
+.pill.completed {
+  background: var(--color-primary-light);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
 .pill.disabled {
   background: var(--color-muted-light);
   border-color: var(--color-border);
   color: var(--color-muted);
 }
 
-.pill.processing {
-  background: var(--color-warning-light);
-  border-color: var(--color-warning);
-  color: var(--color-warning);
-  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+.pill.idle {
+  background: var(--color-muted-light);
+  border-color: var(--color-border);
+  color: var(--color-muted);
 }
 
 .pill.error {
@@ -92,13 +99,56 @@ body {
   color: var(--color-error);
 }
 
-@keyframes pulse {
-  0%,
+.pill.processing {
+  background: var(--color-warning-light);
+  border-color: var(--color-warning);
+  color: var(--color-warning);
+  position: relative;
+  overflow: hidden;
+  animation: pulse 0.8s ease-in-out infinite;
+}
+
+.pill.processing::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 200%;
+  height: 100%;
+  background: repeating-linear-gradient(
+    45deg,
+    transparent,
+    transparent 8px,
+    rgba(249, 115, 22, 0.15) 8px,
+    rgba(249, 115, 22, 0.15) 16px
+  );
+  animation: scroll-hatch 1.5s linear infinite;
+}
+
+@keyframes scroll-hatch {
+  0% {
+    transform: translateX(-50%);
+  }
   100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes pulse {
+  0% {
     opacity: 1;
+    transform: scale(1);
+    box-shadow: 0 0 0 0 var(--color-warning-light);
   }
   50% {
-    opacity: 0.6;
+    opacity: 0.85;
+    transform: scale(1.04);
+    box-shadow: 0 0 8px 2px var(--color-warning-light);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    box-shadow: 0 0 0 0 var(--color-warning-light);
   }
 }
 
@@ -106,7 +156,10 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--spacing-md);
+  padding-top: 6px;
+  padding-bottom: 6px;
+  padding-left: 0px;
+  padding-right: 0px;
   background: transparent;
   border: none;
   border-radius: var(--radius-md);

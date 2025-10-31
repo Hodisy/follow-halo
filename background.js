@@ -25,7 +25,7 @@ async function setIcon(tabId, active = false) {
 // Messages: TOGGLE_OVERLAY, CLOSE_OVERLAY, SAVE_BUBBLE_POSITION, GET_BUBBLE_POSITION
 async function activate(tab) {
   if (!tab.url || tab.url.startsWith("chrome://") || tab.url.startsWith("chrome-extension://")) {
-    console.warn(`[Follow Halo] Cannot inject on restricted page: ${tab.url}`);
+    console.warn(`Cannot inject on restricted page: ${tab.url}`);
     return;
   }
 
@@ -57,7 +57,7 @@ async function activate(tab) {
     state.active = true;
     tabState.set(tab.id, state);
   } catch (err) {
-    console.error("[Follow Halo] Failed to inject content script:", err);
+    console.error("Failed to inject content script:", err);
   }
 }
 
@@ -67,7 +67,7 @@ async function deactivate(tab) {
 
     await chrome.tabs.sendMessage(tab.id, { type: "CLOSE_OVERLAY" });
   } catch {
-    console.warn(`[Follow Halo] No overlay found on tab ${tab.id}`);
+    console.warn(`No overlay found on tab ${tab.id}`);
   }
   await setIcon(tab.id, false);
 
@@ -108,7 +108,7 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
         });
       }
     } catch (err) {
-      console.error("[Follow Halo] Failed to reinject content script:", err);
+      console.error("Failed to reinject content script:", err);
       await deactivate(tab);
     }
   }
@@ -139,12 +139,30 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     const state = tabState.get(sender.tab.id) || { active: true };
     state.bubblePosition = message.position;
     tabState.set(sender.tab.id, state);
-    console.debug(`[Background] Saved bubble position for tab ${sender.tab.id}:`, message.position);
+    console.debug(`Saved bubble position for tab ${sender.tab.id}:`, message.position);
   } else if (message.type === "GET_BUBBLE_POSITION" && sender.tab?.id) {
     const state = tabState.get(sender.tab.id);
     const position = state?.bubblePosition || null;
-    console.debug(`[Background] Retrieved bubble position for tab ${sender.tab.id}:`, position);
+    console.debug(`Retrieved bubble position for tab ${sender.tab.id}:`, position);
     sendResponse(position);
+    return true;
+  } else if (message.type === "CAPTURE_PAGE_SCREENSHOT" && sender.tab?.windowId !== undefined) {
+    chrome.tabs.captureVisibleTab(
+      sender.tab.windowId,
+      {
+        format: message.format === "jpeg" ? "jpeg" : "png",
+        quality: typeof message.quality === "number" ? Math.round(message.quality * 100) : undefined,
+      },
+      (dataUrl) => {
+        if (chrome.runtime.lastError) {
+          console.error("Failed to capture screenshot:", chrome.runtime.lastError);
+          sendResponse({ error: chrome.runtime.lastError.message || "capture_failed" });
+          return;
+        }
+
+        sendResponse({ dataUrl });
+      }
+    );
     return true;
   }
 });

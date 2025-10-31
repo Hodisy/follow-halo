@@ -1,8 +1,21 @@
-import { computed } from "vue";
+import { computed, onMounted, watch } from "vue";
 
 export function useHaloDockView(halo) {
-  const { currentUrl, language, nanoStatus, cloudStatus, onboarding } = halo;
-  const { currentStep, goToPreviousStep, STEPS } = onboarding;
+  const {
+    currentUrl,
+    currentFaviconUrl,
+    language,
+    nanoStatus,
+    cloudStatus,
+    chat,
+    onboarding,
+    vision,
+    haloVisible,
+    setHaloVisibility,
+    toggleHaloVisibility,
+    refreshHaloVisibility,
+  } = halo;
+  const { currentStep, goToPreviousStep, completeOnboarding, STEPS } = onboarding;
 
   const showBackButton = computed(() => {
     return currentStep.value !== STEPS.WELCOME && currentStep.value !== null;
@@ -16,12 +29,39 @@ export function useHaloDockView(halo) {
     goToPreviousStep();
   };
 
+  onMounted(async () => {
+    await refreshHaloVisibility();
+    await setHaloVisibility(showMainPage.value);
+  });
+
+  watch(
+    showMainPage,
+    async (value) => {
+      await setHaloVisibility(value);
+    },
+    { immediate: false }
+  );
+
+  const handleCompleteOnboarding = async (...args) => {
+    const result = await completeOnboarding(...args);
+    await setHaloVisibility(true);
+    return result;
+  };
+
   return {
     currentUrl,
+    currentFaviconUrl,
     language,
     nanoStatus,
     cloudStatus,
-    onboarding,
+    chat,
+    onboarding: {
+      ...onboarding,
+      completeOnboarding: handleCompleteOnboarding,
+    },
+    vision,
+    haloVisible,
+    toggleHaloVisibility,
     showBackButton,
     showMainPage,
     handleBack,

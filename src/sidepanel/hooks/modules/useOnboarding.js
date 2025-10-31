@@ -134,7 +134,7 @@ export const useOnboarding = () => {
     }
   };
 
-  const setCloudAvailability = async (available) => {
+  const setCloudAvailability = async () => {
     try {
       await storageService.set(STORAGE.cloudEnabled, true);
     } catch (error) {

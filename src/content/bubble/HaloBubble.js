@@ -9,7 +9,8 @@ export class HaloBubble {
   constructor() {
     this.element = null;
     this.canvas = null;
-    this.isVisible = true;
+    this.isVisible = false;
+    this.lastReportedVisibility = null;
 
     this.riveAnimation = null;
     this.springPhysics = null;
@@ -22,10 +23,39 @@ export class HaloBubble {
     this.handleClick = this.handleClick.bind(this);
   }
 
+  notifyVisibilityChange() {
+    const sendMessage = chrome?.runtime?.sendMessage;
+    if (typeof sendMessage !== "function") {
+      return;
+    }
+
+    if (this.lastReportedVisibility === this.isVisible) {
+      return;
+    }
+
+    try {
+      sendMessage(
+        {
+          type: "HALO_VISIBILITY_CHANGED",
+          visible: this.isVisible,
+        },
+        () => {
+          if (chrome.runtime.lastError) {
+            logger.debug("No listeners for HALO_VISIBILITY_CHANGED", chrome.runtime.lastError.message);
+          }
+        }
+      );
+      this.lastReportedVisibility = this.isVisible;
+    } catch (error) {
+      logger.warn("Failed to notify visibility change", error);
+    }
+  }
+
   createDOM() {
     this.element = document.createElement("button");
     this.element.id = "haloBubble";
     this.element.setAttribute("data-title", "Follow Halo");
+    this.element.classList.add("hidden");
 
     const blurLayer = document.createElement("div");
     blurLayer.className = "blur-layer";
@@ -151,17 +181,99 @@ export class HaloBubble {
   }
 
   show() {
+    const wasVisible = this.isVisible;
     this.isVisible = true;
     this.element.classList.remove("hidden");
     this.animationController.setDisabled(false);
     this.animationController.setFrozen(false);
     this.inactivityManager.clearTimers();
     this.inactivityManager.startInactivityTimers();
+    if (!wasVisible) {
+      this.notifyVisibilityChange();
+    }
   }
 
   hide() {
+    const wasVisible = this.isVisible;
     this.isVisible = false;
     this.element.classList.add("hidden");
+    if (wasVisible) {
+      this.notifyVisibilityChange();
+    }
+  }
+
+  toggleVisibility(forceVisible) {
+    if (typeof forceVisible === "boolean") {
+      if (forceVisible) {
+        this.show();
+        return true;
+      }
+      this.hide();
+      return false;
+    }
+
+    if (this.isVisible) {
+      this.hide();
+      return false;
+    }
+    this.show();
+    return true;
+  }
+
+  getCurrentPosition() {
+    if (!this.element) {
+      return null;
+    }
+    const rect = this.element.getBoundingClientRect();
+    return {
+      left: rect.left,
+      top: rect.top,
+    };
+  }
+
+  getSize() {
+    if (!this.element) {
+      return { width: 0, height: 0 };
+    }
+    return {
+      width: this.element.offsetWidth || this.element.getBoundingClientRect().width || 0,
+      height: this.element.offsetHeight || this.element.getBoundingClientRect().height || 0,
+    };
+  }
+
+  moveTo(left, top, options = {}) {
+    if (!this.element) {
+      return null;
+    }
+
+    const { animate = true, ensureVisible = true } = options;
+
+    if (ensureVisible && !this.isVisible) {
+      this.show();
+    }
+
+    const { width, height } = this.getSize();
+    const maxLeft = Math.max(0, window.innerWidth - width);
+    const maxTop = Math.max(0, window.innerHeight - height);
+
+    const targetLeft = Math.max(0, Math.min(left, maxLeft));
+    const targetTop = Math.max(0, Math.min(top, maxTop));
+
+    this.element.style.right = "auto";
+    this.element.style.bottom = "auto";
+
+    if (animate && this.springPhysics) {
+      this.springPhysics.moveTo(targetLeft, targetTop);
+    } else {
+      if (this.springPhysics) {
+        this.springPhysics.stop();
+      }
+      this.element.style.left = `${targetLeft}px`;
+      this.element.style.top = `${targetTop}px`;
+      this.savePosition();
+    }
+
+    return { left: targetLeft, top: targetTop };
   }
 
   destroy() {
@@ -194,5 +306,6 @@ export class HaloBubble {
     this.dragHandler = null;
     this.animationController = null;
     this.inactivityManager = null;
+    this.lastReportedVisibility = null;
   }
 }

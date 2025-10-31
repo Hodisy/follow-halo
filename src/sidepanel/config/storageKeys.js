@@ -7,6 +7,7 @@ const STORAGE = {
   onboardingCurrentStep: "onboarding-current-step",
   onboardingSelectedMode: "onboarding-selected-mode",
   onboardingNanoAvailable: "onboarding-nano-available",
+  chatState: "chat-state",
 };
 
 export default STORAGE;
