@@ -1,12 +1,12 @@
 import { createApp } from "vue";
-import HaloDock from "./HaloDock.vue";
 import "../styles/theme.css";
+import App from "./App.vue";
 
 window.getContentState = async () => {
   return await window.sendToContent({ type: "GET_STATE" });
 };
 
-const app = createApp(HaloDock);
+const app = createApp(App);
 app.mount("#app");
 
 chrome.runtime.connect({ name: "halo-sidepanel" });

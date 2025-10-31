@@ -10,25 +10,25 @@ class Logger {
 
   debug(...args) {
     if (this.enabled.debug) {
-      console.log(`$[🌀 Halo DEBUG]`, ...args);
+      console.log(`[🌀 Halo DEBUG]`, ...args);
     }
   }
 
   warn(...args) {
     if (this.enabled.warn) {
-      console.warn(`$[⚠️ Halo WARN]`, ...args);
+      console.warn(`[⚠️ Halo WARN]`, ...args);
     }
   }
 
   error(...args) {
     if (this.enabled.error) {
-      console.error(`$[❌ Halo ERROR]`, ...args);
+      console.error(`[❌ Halo ERROR]`, ...args);
     }
   }
 }
 
 const logger = new Logger("", {
-  debug: false,
+  debug: true,
   warn: true,
   error: true,
 });

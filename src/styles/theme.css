@@ -51,11 +51,7 @@
 }
 
 body {
-  height: 93vh;
-}
-
-#app {
-  height: 100%;
+  font-family: Inter, system-ui, Arial, sans-serif;
 }
 
 /* Utility classes */

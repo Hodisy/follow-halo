@@ -4,6 +4,7 @@ export class SpringPhysics {
   constructor(element) {
     this.element = element;
     this.animationId = null;
+    this.onAnimationEnd = null;
   }
 
   start(startX, startY, velocityX, velocityY) {
@@ -80,6 +81,9 @@ export class SpringPhysics {
         this.animationId = requestAnimationFrame(animate);
       } else {
         this.animationId = null;
+        if (this.onAnimationEnd) {
+          this.onAnimationEnd();
+        }
       }
     };
 

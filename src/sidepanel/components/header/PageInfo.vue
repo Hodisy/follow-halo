@@ -7,20 +7,14 @@ const props = defineProps({
     type: String,
     default: null,
   },
+  favicon: {
+    type: String,
+    default: null,
+  },
   language: {
     type: String,
     default: "en-US",
   },
-});
-
-const faviconUrl = computed(() => {
-  if (!props.url) return null;
-  try {
-    const url = new URL(props.url);
-    return `${url.origin}/favicon.ico`;
-  } catch {
-    return null;
-  }
 });
 
 const displayUrl = computed(() => {
@@ -38,8 +32,8 @@ const displayUrl = computed(() => {
   <div class="page-info">
     <div class="url-section">
       <img
-        v-if="faviconUrl"
-        :src="faviconUrl"
+        v-if="favicon"
+        :src="favicon"
         class="favicon"
         alt="Site icon"
         @error="$event.target.style.display = 'none'"
@@ -82,6 +76,10 @@ const displayUrl = computed(() => {
 .favicon-fallback {
   color: var(--color-muted);
   flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  border-radius: 2px;
 }
 
 .url-text {

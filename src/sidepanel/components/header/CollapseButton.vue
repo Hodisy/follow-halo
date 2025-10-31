@@ -1,16 +1,32 @@
 <script setup>
-import { Pause } from "lucide-vue-next";
+import { Pause, ArrowLeft } from "lucide-vue-next";
 
-const emit = defineEmits(["collapse"]);
+const props = defineProps({
+  showBack: {
+    type: Boolean,
+    default: false,
+  },
+});
 
-const handleCollapse = () => {
-  emit("collapse");
+const emit = defineEmits(["collapse", "back"]);
+
+const handleClick = () => {
+  if (props.showBack) {
+    emit("back");
+  } else {
+    emit("collapse");
+  }
 };
 </script>
 
 <template>
-  <button class="btn-collapse" @click="handleCollapse" title="Hide panel">
-    <Pause :size="18" />
+  <button
+    class="btn-collapse"
+    @click="handleClick"
+    :title="showBack ? 'Go back' : 'Hide panel'"
+  >
+    <ArrowLeft v-if="showBack" :size="18" />
+    <Pause v-else :size="18" />
   </button>
 </template>
 

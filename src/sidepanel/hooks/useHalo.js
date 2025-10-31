@@ -2,12 +2,16 @@ import { onMounted, onUnmounted, ref } from "vue";
 import STORAGE from "../config/storageKeys.js";
 import storageService from "../services/StorageService.js";
 import logger from "../utils/logger.js";
+import { useOnboarding } from "./modules/useOnboarding.js";
 
 export function useHalo() {
   const currentUrl = ref(null);
+  const currentFaviconUrl = ref(null);
   const language = ref(chrome.i18n.getUILanguage());
   const nanoStatus = ref("disabled");
   const cloudStatus = ref("disabled");
+
+  const onboarding = useOnboarding();
 
   const fetchCurrentTabUrl = async () => {
     try {
@@ -22,13 +26,23 @@ export function useHalo() {
     }
   };
 
+  const fetchCurrentFaviconUrl = async () => {
+    if (!currentUrl.value) return null;
+    try {
+      const url = new URL(currentUrl.value);
+      currentFaviconUrl.value = `${url.origin}/favicon.ico`;
+    } catch {
+      return null;
+    }
+  };
+
   const loadStatus = async () => {
     try {
       const nanoEnabled = await storageService.get(STORAGE.nanoEnabled);
       const cloudEnabled = await storageService.get(STORAGE.cloudEnabled);
 
-      nanoStatus.value = nanoEnabled === true ? "enabled" : "disabled";
-      cloudStatus.value = cloudEnabled === true ? "enabled" : "disabled";
+      nanoStatus.value = nanoEnabled === true ? "active" : "disabled";
+      cloudStatus.value = cloudEnabled === true ? "active" : "disabled";
 
       logger.debug("Status loaded from storage:", {
         nanoStatus: nanoStatus.value,
@@ -43,16 +57,17 @@ export function useHalo() {
 
   onMounted(async () => {
     await fetchCurrentTabUrl();
+    await fetchCurrentFaviconUrl();
     await loadStatus();
 
     unsubscribe = storageService.onChange(
       (changes) => {
         if (changes[STORAGE.nanoEnabled]) {
-          nanoStatus.value = changes[STORAGE.nanoEnabled].newValue === true ? "enabled" : "disabled";
+          nanoStatus.value = changes[STORAGE.nanoEnabled].newValue === true ? "active" : "disabled";
           logger.debug("nanoStatus updated:", nanoStatus.value);
         }
         if (changes[STORAGE.cloudEnabled]) {
-          cloudStatus.value = changes[STORAGE.cloudEnabled].newValue === true ? "enabled" : "disabled";
+          cloudStatus.value = changes[STORAGE.cloudEnabled].newValue === true ? "active" : "disabled";
           logger.debug("cloudStatus updated:", cloudStatus.value);
         }
       },
@@ -75,5 +90,7 @@ export function useHalo() {
     cloudStatus,
     /* Actions */
     fetchCurrentTabUrl,
+    /* Module hooks */
+    onboarding,
   };
 }

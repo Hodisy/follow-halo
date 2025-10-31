@@ -2,7 +2,7 @@
     "manifest_version": 3,
     "name": "Follow Halo",
     "version": "0.0.1",
-    "description": "Learn any web app step-by-step with private, on-device guidance",
+    "description": "Learn any web app step-by-step with private, on-device AI guidance",
     "icons": {
         "16": "public/icons/icon16.png",
         "48": "public/icons/icon48.png",
@@ -28,10 +28,17 @@
         "tabs",
         "scripting"
     ],
+    "host_permissions": [
+        "<all_urls>"
+    ],
     "web_accessible_resources": [
         {
-            "resources": ["public/halo.riv"],
-            "matches": ["<all_urls>"]
+            "resources": [
+                "public/halo.riv"
+            ],
+            "matches": [
+                "<all_urls>"
+            ]
         }
     ]
 }

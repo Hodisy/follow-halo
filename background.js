@@ -12,7 +12,7 @@ const ACTIVE_ICON = {
 };
 
 // STATE
-const tabState = new Map();
+const tabState = new Map(); // { tabId: { active: boolean, bubblePosition: { left, top } } }
 
 // HELPERS
 async function setIcon(tabId, active = false) {
@@ -22,6 +22,7 @@ async function setIcon(tabId, active = false) {
   });
 }
 
+// Messages: TOGGLE_OVERLAY, CLOSE_OVERLAY, SAVE_BUBBLE_POSITION, GET_BUBBLE_POSITION
 async function activate(tab) {
   if (!tab.url || tab.url.startsWith("chrome://") || tab.url.startsWith("chrome-extension://")) {
     console.warn(`[Follow Halo] Cannot inject on restricted page: ${tab.url}`);
@@ -39,7 +40,10 @@ async function activate(tab) {
     if (isInjected) {
       await chrome.tabs.sendMessage(tab.id, { type: "TOGGLE_OVERLAY" });
       await setIcon(tab.id, true);
-      tabState.set(tab.id, true);
+
+      const state = tabState.get(tab.id) || { active: false };
+      state.active = true;
+      tabState.set(tab.id, state);
       return;
     }
 
@@ -48,7 +52,10 @@ async function activate(tab) {
       files: ["dist/content.js"],
     });
     await setIcon(tab.id, true);
-    tabState.set(tab.id, true);
+
+    const state = tabState.get(tab.id) || {};
+    state.active = true;
+    tabState.set(tab.id, state);
   } catch (err) {
     console.error("[Follow Halo] Failed to inject content script:", err);
   }
@@ -63,21 +70,48 @@ async function deactivate(tab) {
     console.warn(`[Follow Halo] No overlay found on tab ${tab.id}`);
   }
   await setIcon(tab.id, false);
-  tabState.set(tab.id, false);
+
+  tabState.delete(tab.id);
 }
 
 async function toggle(tab) {
   if (!tab?.id) return;
-  const isActive = tabState.get(tab.id);
+  const state = tabState.get(tab.id);
+  const isActive = state?.active || false;
   return isActive ? deactivate(tab) : activate(tab);
 }
 
-chrome.tabs.onUpdated.addListener(async (tabId, tab) => {
+chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
   await chrome.sidePanel.setOptions({
     tabId,
     path: "sidepanel.html",
     enabled: true,
   });
+
+  const state = tabState.get(tabId);
+  if (changeInfo.status === "complete" && state?.active) {
+    if (!tab.url || tab.url.startsWith("chrome://") || tab.url.startsWith("chrome-extension://")) {
+      await deactivate(tab);
+      return;
+    }
+
+    try {
+      const [{ result: isInjected }] = await chrome.scripting.executeScript({
+        target: { tabId },
+        func: () => !!window.__FOLLOW_HALO_ACTIVE__,
+      });
+
+      if (!isInjected) {
+        await chrome.scripting.executeScript({
+          target: { tabId },
+          files: ["dist/content.js"],
+        });
+      }
+    } catch (err) {
+      console.error("[Follow Halo] Failed to reinject content script:", err);
+      await deactivate(tab);
+    }
+  }
 });
 
 chrome.action.onClicked.addListener(toggle);
@@ -92,13 +126,28 @@ async function resetAllIcons() {
   const tabs = await chrome.tabs.query({});
   for (const tab of tabs) {
     if (tab.url?.startsWith("chrome://")) continue;
-    tabState.set(tab.id, false);
+    tabState.delete(tab.id);
     await setIcon(tab.id, false);
   }
 }
 
 chrome.runtime.onStartup.addListener(resetAllIcons);
 chrome.runtime.onInstalled.addListener(resetAllIcons);
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message.type === "SAVE_BUBBLE_POSITION" && sender.tab?.id) {
+    const state = tabState.get(sender.tab.id) || { active: true };
+    state.bubblePosition = message.position;
+    tabState.set(sender.tab.id, state);
+    console.debug(`[Background] Saved bubble position for tab ${sender.tab.id}:`, message.position);
+  } else if (message.type === "GET_BUBBLE_POSITION" && sender.tab?.id) {
+    const state = tabState.get(sender.tab.id);
+    const position = state?.bubblePosition || null;
+    console.debug(`[Background] Retrieved bubble position for tab ${sender.tab.id}:`, position);
+    sendResponse(position);
+    return true;
+  }
+});
 
 chrome.tabs.onActivated.addListener(async ({ tabId }) => {
   const tab = await chrome.tabs.get(tabId);

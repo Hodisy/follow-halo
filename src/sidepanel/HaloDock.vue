@@ -1,15 +1,42 @@
 <script setup>
 import Header from "./components/header/Header.vue";
+import MainPage from "./components/main/MainPage.vue";
 import OnBoarding from "./components/onboarding/OnBoarding.vue";
-import { useHalo } from "./hooks/useHalo.js";
+import { useHaloDockView } from "./view-logic/HaloDockView.js";
 
-const { currentUrl, language, nanoStatus, cloudStatus } = useHalo();
+const props = defineProps({
+  halo: {
+    type: Object,
+    required: true,
+  },
+});
+
+const {
+  currentUrl,
+  currentFaviconUrl,
+  language,
+  nanoStatus,
+  cloudStatus,
+  onboarding,
+  showBackButton,
+  showMainPage,
+  handleBack,
+} = useHaloDockView(props.halo);
 </script>
 
 <template>
   <div class="halo-dock">
-    <Header :url="currentUrl" :language="language" :nano-status="nanoStatus" :cloud-status="cloudStatus" />
-    <OnBoarding />
+    <Header
+      :url="currentUrl"
+      :favicon="currentFaviconUrl"
+      :language="language"
+      :nano-status="nanoStatus"
+      :cloud-status="cloudStatus"
+      :show-back-button="showBackButton"
+      @back="handleBack"
+    ></Header>
+    <OnBoarding v-if="!showMainPage" :onboarding="onboarding" />
+    <MainPage v-else />
   </div>
 </template>
 
@@ -18,6 +45,7 @@ const { currentUrl, language, nanoStatus, cloudStatus } = useHalo();
   padding: var(--spacing-lg) var(--spacing-xs);
   display: flex;
   flex-direction: column;
+  box-sizing: border-box;
   gap: 18px;
   height: 100%;
 }

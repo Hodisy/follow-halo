@@ -9,6 +9,10 @@ const props = defineProps({
     type: String,
     default: null,
   },
+  favicon: {
+    type: String,
+    default: null,
+  },
   language: {
     type: String,
     default: "en-US",
@@ -21,9 +25,13 @@ const props = defineProps({
     type: String,
     default: "disabled",
   },
+  showBackButton: {
+    type: Boolean,
+    default: false,
+  },
 });
 
-const emit = defineEmits(["openSettings", "collapsePanel"]);
+const emit = defineEmits(["openSettings", "collapsePanel", "back"]);
 
 const handleOpenSettings = () => {
   emit("openSettings");
@@ -32,12 +40,16 @@ const handleOpenSettings = () => {
 const handleCollapsePanel = () => {
   emit("collapsePanel");
 };
+
+const handleBack = () => {
+  emit("back");
+};
 </script>
 
 <template>
   <header class="sidepanel-header">
     <div class="header-controls">
-      <CollapseButton @collapse="handleCollapsePanel" />
+      <CollapseButton :show-back="showBackButton" @collapse="handleCollapsePanel" @back="handleBack" />
 
       <div class="header-actions">
         <StatusPills :nano-status="nanoStatus" :cloud-status="cloudStatus" />
@@ -47,7 +59,7 @@ const handleCollapsePanel = () => {
         </button>
       </div>
     </div>
-    <PageInfo :url="url" :language="language" />
+    <PageInfo :url="url" :favicon="favicon" :language="language" />
   </header>
 </template>
 

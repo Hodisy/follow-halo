@@ -1,8 +1,9 @@
+import { AnimationController } from "./modules/AnimationController.js";
+import { DragHandler } from "./modules/DragHandler.js";
+import { InactivityManager } from "./modules/InactivityManager.js";
 import { RiveAnimation } from "./modules/RiveAnimation.js";
 import { SpringPhysics } from "./modules/SpringPhysics.js";
-import { DragHandler } from "./modules/DragHandler.js";
-import { AnimationController } from "./modules/AnimationController.js";
-import { InactivityManager } from "./modules/InactivityManager.js";
+import logger from "./utils/logger.js";
 
 export class HaloBubble {
   constructor() {
@@ -57,13 +58,84 @@ export class HaloBubble {
       this.animationController.trigger("bright");
     }, 300);
 
-    console.debug("[HaloBubble] Initialized successfully");
+    logger.debug("Initialized successfully");
   }
 
   async mount(container) {
     this.createDOM();
     container.appendChild(this.element);
+
     await this.init();
+
+    await this.restorePosition();
+
+    this.startPositionTracking();
+  }
+
+  async restorePosition() {
+    try {
+      const savedPosition = await chrome.runtime.sendMessage({
+        type: "GET_BUBBLE_POSITION",
+      });
+
+      logger.debug("Received position from background:", savedPosition);
+
+      if (savedPosition && savedPosition.left !== undefined && savedPosition.top !== undefined) {
+        const { left, top } = savedPosition;
+        const maxX = window.innerWidth - this.element.offsetWidth;
+        const maxY = window.innerHeight - this.element.offsetHeight;
+
+        const validLeft = Math.max(0, Math.min(left, maxX));
+        const validTop = Math.max(0, Math.min(top, maxY));
+
+        this.element.style.left = validLeft + "px";
+        this.element.style.top = validTop + "px";
+        this.element.style.right = "auto";
+        this.element.style.bottom = "auto";
+
+        logger.debug("Restored position:", { left: validLeft, top: validTop });
+      } else {
+        logger.debug("No saved position found, using default");
+      }
+    } catch (error) {
+      logger.warn("Failed to restore position:", error);
+    }
+  }
+
+  savePosition() {
+    try {
+      const left = parseInt(this.element.style.left) || this.element.offsetLeft;
+      const top = parseInt(this.element.style.top) || this.element.offsetTop;
+
+      logger.debug("Saving position:", { left, top });
+
+      chrome.runtime.sendMessage({
+        type: "SAVE_BUBBLE_POSITION",
+        position: { left, top },
+      });
+    } catch (error) {
+      logger.warn("Failed to save position:", error);
+    }
+  }
+
+  startPositionTracking() {
+    if (this.springPhysics) {
+      this.springPhysics.onAnimationEnd = () => {
+        this.savePosition();
+      };
+    }
+
+    if (this.dragHandler) {
+      const originalHandleMouseUp = this.dragHandler.handleMouseUp.bind(this.dragHandler);
+      this.dragHandler.handleMouseUp = () => {
+        const hadMovement = this.dragHandler.moved;
+        originalHandleMouseUp();
+
+        if (hadMovement && !this.springPhysics.animationId) {
+          this.savePosition();
+        }
+      };
+    }
   }
 
   handleMouseEnter() {
