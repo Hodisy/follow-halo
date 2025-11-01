@@ -48,6 +48,14 @@ const llmCloudStatus = getExposedValue("cloudStatus", "idle");
 const llmWebSearchResults = getExposedValue("webSearchResults", () => []);
 const llmSuggestions = getExposedValue("streamingSuggestions", () => []);
 const llmSuggestionsLoading = getExposedValue("suggestionsStreaming", false);
+const llmAgentActivity = getExposedValue("agentActivity", () => ({
+  stepIndex: null,
+  stepText: "",
+  domAnalysisStatus: "idle",
+  elementLocatorStatus: "idle",
+  domAnalysisResult: "",
+  elementLocatorResult: "",
+}));
 
 const handleUpdateShowLlmBoxes = (value) => {
   showLlmBoxesView.value = value;
@@ -115,6 +123,7 @@ const handleViewAnalysisClick = () => {
         :web-search-results="llmWebSearchResults"
         :suggestions="llmSuggestions"
         :suggestions-loading="llmSuggestionsLoading"
+        :agent-activity="llmAgentActivity"
       />
     </div>
     <button

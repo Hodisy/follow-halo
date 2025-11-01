@@ -28,7 +28,7 @@ class Logger {
 }
 
 const logger = new Logger("", {
-  debug: true,
+  debug: false,
   warn: true,
   error: true,
 });

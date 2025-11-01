@@ -3,6 +3,7 @@ import Suggestions from "./Suggestions.vue";
 import CurrentGoal from "./CurrentGoal.vue";
 import TaskInput from "./TaskInput.vue";
 import TaskTodoList from "./TaskTodoList.vue";
+import CompletionDisplay from "./CompletionDisplay.vue";
 import { useMainPageView } from "../../view-logic/MainPageView.js";
 
 const props = defineProps({
@@ -37,15 +38,20 @@ const {
   webSearchResults,
   todos,
   todosLoading,
+  goalActive,
+  completionResponse,
   streamingSuggestions,
   suggestionsStreaming,
   showLlmBoxes,
+  agentActivity,
   handleSuggestionSelect,
   toggleLlmBoxes,
   handleTaskSubmit,
   handleRegenerate,
   handleCancelGoal,
   handleToggleTodo,
+  handleTodoHover,
+  handleTodoLeave,
   handleSuggestionsStreamUpdate,
 } = useMainPageView(props, emit);
 
@@ -59,6 +65,8 @@ defineExpose({
   webSearchResults,
   streamingSuggestions,
   suggestionsStreaming,
+  completionResponse,
+  agentActivity,
 });
 </script>
 
@@ -83,18 +91,26 @@ defineExpose({
       />
 
       <template v-if="!showLlmBoxes">
+        <CompletionDisplay
+          v-if="goalActive && submittedTask"
+          :completion="completionResponse"
+          :is-loading="isProcessing && todos.every((t) => t.state === 'completed')"
+        />
+
         <CurrentGoal
-          v-if="submittedTask"
+          v-if="goalActive && submittedTask && !completionResponse"
           :goal="submittedTask"
           :is-processing="isProcessing"
           @cancel-goal="handleCancelGoal"
         />
 
         <TaskTodoList
-          v-if="todos.length > 0 || todosLoading"
+          v-if="goalActive && (todos.length > 0 || todosLoading)"
           :todos="todos"
           :is-loading="todosLoading"
           @toggle-todo="handleToggleTodo"
+          @hover-todo="handleTodoHover"
+          @leave-todo="handleTodoLeave"
         />
       </template>
     </div>

@@ -31,9 +31,19 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  agentActivity: {
+    type: Object,
+    default: () => ({
+      stepIndex: null,
+      stepText: "",
+      domAnalysisStatus: "idle",
+      elementLocatorStatus: "idle",
+      domAnalysisResult: "",
+      elementLocatorResult: "",
+    }),
+  },
 });
 
-// Active tab: default to 'cloud' if cloud is active, otherwise 'nano'
 const activeTab = ref("nano");
 
 onMounted(() => {
@@ -65,7 +75,6 @@ watch(
 
 <template>
   <div class="llm-boxes-container">
-    <!-- Tabs Header -->
     <div class="tabs-header">
       <button
         class="tab-button"
@@ -91,7 +100,6 @@ watch(
       </button>
     </div>
 
-    <!-- Nano Content -->
     <div v-show="activeTab === 'nano'" class="llm-box nano-box" :class="`status-${nanoStatus}`">
       <div class="llm-box-header">
         <div class="header-left">
@@ -99,13 +107,7 @@ watch(
           <span class="llm-name">Nano</span>
         </div>
         <span class="pill" :class="suggestionsLoading ? 'processing' : nanoStatus">
-          {{
-            suggestionsLoading
-              ? "Suggesting..."
-              : nanoStatus === "processing"
-                ? "Analyzing..."
-                : nanoStatus
-          }}
+          {{ suggestionsLoading ? "Suggesting..." : nanoStatus === "processing" ? "Analyzing..." : nanoStatus }}
         </span>
       </div>
 
@@ -147,10 +149,61 @@ watch(
             </li>
           </ul>
         </div>
+
+        <!-- Agent Activity Section -->
+        <div v-if="agentActivity.stepIndex !== null" class="agent-activity-section">
+          <div class="agent-activity-header">
+            <Sparkles :size="14" class="suggestions-icon" />
+            <span>Step {{ agentActivity.stepIndex + 1 }} Analysis</span>
+          </div>
+          <div class="agent-step-text">{{ agentActivity.stepText }}</div>
+
+          <!-- Element Locator Agent -->
+          <div class="agent-row">
+            <div class="agent-name">
+              <span class="agent-icon">🎯</span>
+              Element Locator
+            </div>
+            <div class="agent-status-container">
+              <span class="pill" :class="agentActivity.elementLocatorStatus">
+                {{
+                  agentActivity.elementLocatorStatus === "processing"
+                    ? "Locating..."
+                    : agentActivity.elementLocatorStatus
+                }}
+              </span>
+            </div>
+          </div>
+          <div
+            v-if="agentActivity.elementLocatorResult && agentActivity.elementLocatorStatus !== 'idle'"
+            class="agent-result"
+          >
+            {{ agentActivity.elementLocatorResult }}
+          </div>
+
+          <div class="agent-row">
+            <div class="agent-name">
+              <span class="agent-icon">🔍</span>
+              DOM Analyzer
+            </div>
+            <div class="agent-status-container">
+              <span class="pill" :class="agentActivity.domAnalysisStatus">
+                {{
+                  agentActivity.domAnalysisStatus === "processing" ? "Analyzing..." : agentActivity.domAnalysisStatus
+                }}
+              </span>
+            </div>
+          </div>
+          <div
+            v-if="agentActivity.domAnalysisResult && agentActivity.domAnalysisStatus !== 'idle'"
+            class="agent-result"
+          >
+            {{ agentActivity.domAnalysisResult }}
+          </div>
+        </div>
       </div>
     </div>
 
-    <!-- Cloud Content -->
     <div v-show="activeTab === 'cloud'" class="llm-box cloud-box" :class="`status-${cloudStatus}`">
       <div class="llm-box-header">
         <div class="header-left">
@@ -165,14 +218,12 @@ watch(
       <div class="llm-box-content">
         <div v-if="cloudStatus === 'idle'" class="placeholder-text">Waiting for web search...</div>
         <div v-else-if="cloudStatus === 'processing'" class="processing-indicator">
-          <!-- Show thinking dots only if no content yet -->
           <div v-if="!cloudContent && webSearchResults.length === 0" class="thinking-dots">
             <span></span>
             <span></span>
             <span></span>
           </div>
 
-          <!-- Web Search Results -->
           <div v-if="webSearchResults.length > 0" class="web-search-results">
             <div class="search-header">Web Search Results</div>
             <div v-for="(result, index) in webSearchResults" :key="index" class="search-result">
@@ -181,7 +232,6 @@ watch(
             </div>
           </div>
 
-          <!-- Streaming content -->
           <div v-if="cloudContent" class="content-text streaming">
             {{ cloudContent }}
           </div>
@@ -508,5 +558,74 @@ watch(
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.agent-activity-section {
+  margin-top: var(--spacing-lg);
+  padding-top: var(--spacing-md);
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.agent-activity-header {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-muted);
+}
+
+.agent-step-text {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-primary);
+  font-weight: 500;
+  padding: var(--spacing-sm);
+  background: var(--color-background-light);
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--color-primary);
+}
+
+.agent-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm) var(--spacing-md);
+  background: var(--color-background-light);
+  border-radius: var(--radius-sm);
+}
+
+.agent-name {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.agent-icon {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.agent-status-container {
+  display: flex;
+  align-items: center;
+}
+
+.agent-result {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  padding: var(--spacing-xs) var(--spacing-md);
+  margin-left: var(--spacing-xl);
+  background: rgba(129, 140, 248, 0.05);
+  border-radius: var(--radius-sm);
+  border-left: 2px solid var(--color-primary);
 }
 </style>

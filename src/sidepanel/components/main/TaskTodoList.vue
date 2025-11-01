@@ -1,6 +1,6 @@
 <script setup>
-import { ref, onMounted, nextTick, watch } from "vue";
-import { Check, Circle, ListTodo } from "lucide-vue-next";
+import { ref, onMounted, nextTick, watch, computed } from "vue";
+import { Check, Circle, ListTodo, Lock, Loader2 } from "lucide-vue-next";
 
 const props = defineProps({
   todos: {
@@ -13,13 +13,47 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(["toggle-todo"]);
+const emit = defineEmits(["toggle-todo", "hover-todo", "leave-todo"]);
 
 const todoListScrollRef = ref(null);
 const isScrollable = ref(false);
 
 const toggleTodo = (index) => {
-  emit("toggle-todo", index);
+  const todo = props.todos[index];
+  // Only allow toggle if ready or completed
+  if (todo && (todo.state === "ready" || todo.state === "completed")) {
+    emit("toggle-todo", index);
+  }
+};
+
+const handleMouseEnter = (index) => {
+  const todo = props.todos[index];
+  // Only allow hover if ready or completed
+  if (todo && (todo.state === "ready" || todo.state === "completed")) {
+    emit("hover-todo", index);
+  }
+};
+
+const handleMouseLeave = (index) => {
+  emit("leave-todo", index);
+};
+
+const getTodoIcon = (todo) => {
+  if (!todo) return Circle;
+  if (todo.state === "completed") return Check;
+  if (todo.state === "loading") return Loader2;
+  if (todo.state === "locked") return Lock;
+  return Circle; // ready state
+};
+
+const getTodoClass = (todo) => {
+  if (!todo) return "";
+  const classes = [];
+  if (todo.state === "completed") classes.push("completed");
+  if (todo.state === "loading") classes.push("loading");
+  if (todo.state === "locked") classes.push("locked");
+  if (todo.state === "ready") classes.push("ready");
+  return classes.join(" ");
 };
 
 const checkScrollable = () => {
@@ -52,7 +86,7 @@ onMounted(() => {
     </div>
 
     <div v-if="isLoading && todos.length === 0" class="loading-state">
-      <div class="skeleton-item" v-for="i in 8" :key="i"></div>
+      <div class="skeleton-item" v-for="i in 5" :key="i"></div>
     </div>
 
     <div v-else class="todo-list-scroll" ref="todoListScrollRef">
@@ -61,11 +95,20 @@ onMounted(() => {
           v-for="(todo, index) in todos"
           :key="index"
           class="todo-item"
-          :class="{ completed: todo.completed }"
+          :class="getTodoClass(todo)"
           @click="toggleTodo(index)"
+          @mouseenter="handleMouseEnter(index)"
+          @mouseleave="handleMouseLeave(index)"
         >
-          <Check v-if="todo.completed" :size="20" class="todo-icon completed" />
-          <Circle v-else :size="20" class="todo-icon" />
+          <component
+            :is="getTodoIcon(todo)"
+            :size="20"
+            class="todo-icon"
+            :class="{
+              completed: todo.state === 'completed',
+              spinning: todo.state === 'loading',
+            }"
+          />
           <span class="todo-text">{{ todo.text }}</span>
         </div>
       </div>
@@ -100,7 +143,7 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-lg);
-  height: 365px;
+  height: 225px;
   padding-right: var(--spacing-sm);
 }
 
@@ -185,8 +228,20 @@ onMounted(() => {
   flex-shrink: 0;
 }
 
-.todo-item:hover {
+.todo-item.ready:hover,
+.todo-item.completed:hover {
   transform: translateX(4px);
+}
+
+.todo-item.locked,
+.todo-item.loading {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.todo-item.locked:hover,
+.todo-item.loading:hover {
+  transform: none;
 }
 
 .todo-item.completed {
@@ -206,6 +261,11 @@ onMounted(() => {
   animation: checkPop 0.3s ease;
 }
 
+.todo-icon.spinning {
+  color: var(--color-primary);
+  animation: spin 1s linear infinite;
+}
+
 @keyframes checkPop {
   0% {
     transform: scale(0.8);
@@ -215,6 +275,15 @@ onMounted(() => {
   }
   100% {
     transform: scale(1);
+  }
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
   }
 }
 

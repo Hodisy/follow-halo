@@ -73,7 +73,7 @@ class NanoService {
         return false;
       }
 
-      logger.debug("Installing Gemini Nano model…");
+      logger.debug("Installing Gemini Nano model...");
       await LanguageModel.create({
         ...options,
         monitor(m) {
@@ -333,7 +333,7 @@ class NanoService {
     }
   }
 
-  /** Return the session’s usage (input tokens used vs total quota) */
+  /** Return the session's usage (input tokens used vs total quota) */
   getUsage() {
     if (!this.session) return null;
     const { inputUsage, inputQuota } = this.session;

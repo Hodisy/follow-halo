@@ -95,19 +95,20 @@ class GeminiService {
     return contents;
   }
 
-  buildConfig(webSearch = false, jsonSchema = null) {
-    const config = {};
-
-    if (webSearch) {
-      config.tools = [{ googleSearch: {} }];
-    }
+  buildRequestOptions(webSearch = false, jsonSchema = null) {
+    const generationConfig = {};
 
     if (jsonSchema) {
-      config.responseMimeType = "application/json";
-      config.responseSchema = jsonSchema;
+      generationConfig.responseMimeType = "application/json";
+      generationConfig.responseSchema = jsonSchema;
     }
 
-    return config;
+    const tools = webSearch ? [{ googleSearch: {} }] : undefined;
+
+    return {
+      tools,
+      generationConfig: Object.keys(generationConfig).length > 0 ? generationConfig : undefined,
+    };
   }
 
   async sendChat({ system = "", messages = [], webSearch = false, jsonSchema = null }) {
@@ -117,19 +118,21 @@ class GeminiService {
 
     try {
       const contents = this.buildContents(system, messages);
-      const config = this.buildConfig(webSearch, jsonSchema);
+      const { tools, generationConfig } = this.buildRequestOptions(webSearch, jsonSchema);
 
       logger.debug("calling API", {
         model: this.requiredModel,
         contentCount: contents.length,
         webSearch,
         hasJsonSchema: Boolean(jsonSchema),
+        hasTools: Boolean(tools),
       });
 
       const response = await this.client.models.generateContent({
         model: this.requiredModel,
         contents,
-        config,
+        ...(tools ? { tools } : {}),
+        ...(generationConfig ? { generationConfig } : {}),
       });
 
       if (!response?.text) {
@@ -168,19 +171,21 @@ class GeminiService {
 
     try {
       const contents = this.buildContents(system, messages);
-      const config = this.buildConfig(webSearch, jsonSchema);
+      const { tools, generationConfig } = this.buildRequestOptions(webSearch, jsonSchema);
 
       logger.debug("Calling API", {
         model: this.requiredModel,
         contentCount: contents.length,
         webSearch,
         hasJsonSchema: Boolean(jsonSchema),
+        hasTools: Boolean(tools),
       });
 
       const response = await this.client.models.generateContentStream({
         model: this.requiredModel,
         contents,
-        config,
+        ...(tools ? { tools } : {}),
+        ...(generationConfig ? { generationConfig } : {}),
       });
 
       const streamGenerator = async function* () {

@@ -2,8 +2,6 @@ import visionService from "../../services/VisionService.js";
 import promptService from "../../services/PromptService.js";
 import logger from "../../utils/logger.js";
 
-const VISION_PROMPT_NAME = "vision-analyzer";
-
 export const useVision = (chat) => {
   const captureAndAnalyze = async (tabId) => {
     try {
@@ -30,7 +28,10 @@ export const useVision = (chat) => {
 
   const generateSummary = async (screenshotDataUrl) => {
     try {
-      const systemPrompt = promptService.getPrompt(VISION_PROMPT_NAME) ?? "You are a privacy-focused vision analyzer";
+      const systemPrompt =
+        promptService.getPrompt("screen_summary_agent") ?? "You are a privacy-focused vision analyzer";
+
+      const imageBlob = await dataUrlToBlob(screenshotDataUrl);
 
       const result = await chat.create({
         system: systemPrompt,
@@ -40,13 +41,12 @@ export const useVision = (chat) => {
             content: [
               {
                 type: "text",
-                text: "Analyze this webpage screenshot and provide an anonymized description of the layout and UI structure.",
+                value:
+                  "Analyze this webpage screenshot and provide an anonymized description of the layout and UI structure.",
               },
               {
-                type: "image_url",
-                image_url: {
-                  url: screenshotDataUrl,
-                },
+                type: "image",
+                value: imageBlob,
               },
             ],
           },
@@ -67,6 +67,11 @@ export const useVision = (chat) => {
       logger.error("Error generating vision summary:", error);
       return "Page with various UI elements and content";
     }
+  };
+
+  const dataUrlToBlob = async (dataUrl) => {
+    const response = await fetch(dataUrl);
+    return await response.blob();
   };
 
   const buildPageContext = (url, language, screenshotSummary) => {

@@ -2,9 +2,6 @@ import { ref, watch, onMounted } from "vue";
 import JsonStreamParser from "../utils/jsonStreamParser.js";
 import promptService from "../services/PromptService.js";
 
-const DEFAULT_SUGGESTIONS_SYSTEM_PROMPT = 'return {"suggestions": ["Send an Email"]}';
-const SUGGESTIONS_SYSTEM_PROMPT = promptService.getPrompt("suggestions-assistant") ?? DEFAULT_SUGGESTIONS_SYSTEM_PROMPT;
-
 export function useSuggestionsView(props, emit) {
   const isLoading = ref(true);
   const displayedSuggestions = ref([]);
@@ -164,7 +161,7 @@ export function useSuggestionsView(props, emit) {
       };
 
       const stream = props.chat.stream({
-        system: SUGGESTIONS_SYSTEM_PROMPT,
+        system: promptService.getPrompt("suggestion_generation_agent") ?? 'return {"suggestions": ["Send an Email"]}',
         messages: contextPrompt,
         jsonSchema: suggestionsSchema,
         preferLocal: true,

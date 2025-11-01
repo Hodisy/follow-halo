@@ -8,3 +8,5 @@ pnpm-lock.yaml
 vite.dev.config.js
 
 .env
+
+documentation/private/

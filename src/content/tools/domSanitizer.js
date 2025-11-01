@@ -303,6 +303,7 @@ function calculateRelevanceScore(element, summary, config) {
 
   score += getStructureScore(element);
 
+  const area = summary.position.width * summary.position.height;
   if (area < 400) {
     score -= 10;
   } else if (area > 30000) {
@@ -640,4 +641,7 @@ function safeTrim(text, maxLength) {
   return normalized;
 }
 
-function roundTo(value, precision) {}
+function roundTo(value, precision) {
+  const multiplier = Math.pow(10, precision);
+  return Math.round(value * multiplier) / multiplier;
+}

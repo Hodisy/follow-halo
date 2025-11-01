@@ -169,8 +169,6 @@ export function useHalo() {
       chrome.runtime.onMessage.addListener(handleRuntimeMessage);
     }
 
-    await storageService.clear();
-
     await fetchCurrentTabUrl();
     await fetchCurrentFaviconUrl();
     await refreshHaloVisibility();

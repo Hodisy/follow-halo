@@ -28,8 +28,8 @@ class Logger {
 }
 
 const logger = new Logger("", {
-  debug: true,
-  warn: true,
+  debug: false,
+  warn: false,
   error: true,
 });
 
